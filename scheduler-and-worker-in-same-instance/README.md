@@ -73,33 +73,55 @@ go run ./cmd &
 
 ## 📊 Architecture
 
-```mermaid
-flowchart TD
-    subgraph Redis
-        Q[Task Queue]
-        L[Lock Key: scheduler:lock]
-    end
+[//]: # (```mermaid)
 
-    subgraph Instance1
-        S1[Scheduler] -->|SETNX lock| L
-        W1[Worker] -->|Pull task| Q
-    end
+[//]: # (flowchart TD)
 
-    subgraph Instance2
-        S2[Scheduler] -->|Fails to lock| L
-        W2[Worker] -->|Pull task| Q
-    end
+[//]: # (    subgraph Redis)
 
-    subgraph Instance3
-        S3[Scheduler] -->|Fails to lock| L
-        W3[Worker] -->|Pull task| Q
-    end
+[//]: # (        Q[Task Queue])
 
-    S1 -->|Enqueue tasks| Q
-    Q --> W1
-    Q --> W2
-    Q --> W3
-```
+[//]: # (        L[Lock Key: scheduler:lock])
+
+[//]: # (    end)
+
+[//]: # ()
+[//]: # (    subgraph Instance1)
+
+[//]: # (        S1[Scheduler] -->|SETNX lock| L)
+
+[//]: # (        W1[Worker] -->|Pull task| Q)
+
+[//]: # (    end)
+
+[//]: # ()
+[//]: # (    subgraph Instance2)
+
+[//]: # (        S2[Scheduler] -->|Fails to lock| L)
+
+[//]: # (        W2[Worker] -->|Pull task| Q)
+
+[//]: # (    end)
+
+[//]: # ()
+[//]: # (    subgraph Instance3)
+
+[//]: # (        S3[Scheduler] -->|Fails to lock| L)
+
+[//]: # (        W3[Worker] -->|Pull task| Q)
+
+[//]: # (    end)
+
+[//]: # ()
+[//]: # (    S1 -->|Enqueue tasks| Q)
+
+[//]: # (    Q --> W1)
+
+[//]: # (    Q --> W2)
+
+[//]: # (    Q --> W3)
+
+[//]: # (```)
 
 ![Flow](../static/scheduler-and-worker-in-same-instance-001.png)
 
