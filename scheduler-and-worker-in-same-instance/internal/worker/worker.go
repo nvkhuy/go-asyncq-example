@@ -15,7 +15,7 @@ type Worker struct {
 func NewWorker(redisAddr string) *Worker {
 	srv := asynq.NewServer(
 		asynq.RedisClientOpt{Addr: redisAddr},
-		asynq.Config{Concurrency: 5},
+		asynq.Config{Concurrency: 10},
 	)
 
 	return &Worker{server: srv}
@@ -31,4 +31,10 @@ func (w *Worker) Start() {
 			log.Fatalf("could not run worker server: %v", err)
 		}
 	}()
+}
+
+func (w *Worker) Stop() {
+	log.Println("Stopping worker server…")
+	w.server.Stop()
+	log.Println("Worker shutdown complete.")
 }

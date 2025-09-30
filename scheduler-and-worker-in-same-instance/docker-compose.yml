@@ -7,7 +7,33 @@ services:
       - "6379:6379"
     volumes:
       - redis-data:/data
-    command: ["redis-server", "--appendonly", "yes"]
+    command: [ "redis-server", "--appendonly", "yes" ]
+    networks:
+      - appnet      # <— add this
+
+  app:
+    build:
+      context: .         # points at your Go project root
+      dockerfile: Dockerfile
+    container_name: go-app
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+    deploy:
+      resources:
+        limits:
+          cpus: "0.01"
+          memory: 100M
+        reservations:
+          cpus: "0.01"
+          memory: 64M
+    networks:
+      - appnet
 
 volumes:
   redis-data:
+
+networks:
+  appnet:
+    driver: bridge

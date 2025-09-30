@@ -11,13 +11,14 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-var ctx = context.Background()
-
 type Scheduler struct {
 	rdb       *redis.Client
 	scheduler *asynq.Scheduler
 	lockKey   string
 	lockTTL   time.Duration
+
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 func NewScheduler(redisAddr string) *Scheduler {
@@ -25,23 +26,34 @@ func NewScheduler(redisAddr string) *Scheduler {
 	scheduler := asynq.NewScheduler(asynq.RedisClientOpt{Addr: redisAddr}, &asynq.SchedulerOpts{})
 
 	// Register tasks
-	_, err := scheduler.Register("@every 2s", tasks.NewHelloWorldTask())
+	// Every hour at the top of the hour:
+	_, err := scheduler.Register("0 * * * *", tasks.NewHelloWorldTask())
 	if err != nil {
 		log.Fatalf("could not register cron job: %v", err)
 	}
+
+	ctx, cancel := context.WithCancel(context.Background())
 
 	return &Scheduler{
 		rdb:       rdb,
 		scheduler: scheduler,
 		lockKey:   "scheduler:lock",
 		lockTTL:   5 * time.Second,
+		ctx:       ctx,
+		cancel:    cancel,
 	}
 }
 
 func (s *Scheduler) Start() {
 	go func() {
 		for {
-			ok, err := s.rdb.SetNX(ctx, s.lockKey, "active", s.lockTTL).Result()
+			select {
+			case <-s.ctx.Done():
+				return
+			default:
+			}
+
+			ok, err := s.rdb.SetNX(s.ctx, s.lockKey, "active", s.lockTTL).Result()
 			if err != nil {
 				log.Printf("lock error: %v", err)
 				time.Sleep(2 * time.Second)
@@ -60,10 +72,7 @@ func (s *Scheduler) Start() {
 }
 
 func (s *Scheduler) runAsLeader() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
-
-	// Start scheduler
+	// start the scheduler
 	go func() {
 		if err := s.scheduler.Run(); err != nil {
 			log.Printf("scheduler stopped with error: %v", err)
@@ -75,10 +84,12 @@ func (s *Scheduler) runAsLeader() {
 
 	for {
 		select {
-		case <-ctx.Done():
+		case <-s.ctx.Done():
+			log.Println("Stopping scheduler…")
+			s.scheduler.Shutdown()
 			return
 		case <-ticker.C:
-			ok, err := s.rdb.Expire(ctx, s.lockKey, s.lockTTL).Result()
+			ok, err := s.rdb.Expire(s.ctx, s.lockKey, s.lockTTL).Result()
 			if err != nil || !ok {
 				log.Println("Lost leadership, shutting down scheduler...")
 				s.scheduler.Shutdown()
@@ -86,4 +97,11 @@ func (s *Scheduler) runAsLeader() {
 			}
 		}
 	}
+}
+
+func (s *Scheduler) Stop() {
+	log.Println("Stopping scheduler...")
+	s.cancel()
+	s.scheduler.Shutdown()
+	log.Println("Scheduler shutdown complete.")
 }
