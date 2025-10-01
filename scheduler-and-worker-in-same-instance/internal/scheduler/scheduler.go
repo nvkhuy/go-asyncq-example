@@ -27,7 +27,8 @@ func NewScheduler(redisAddr string) *Scheduler {
 
 	// Register tasks
 	// Every hour at the top of the hour:
-	_, err := scheduler.Register("0 * * * *", tasks.NewHelloWorldTask())
+	//_, err := scheduler.Register("0 * * * *", tasks.NewHelloWorldTask(), asynq.Queue("v1"))
+	_, err := scheduler.Register("@every 2s", tasks.NewHelloWorldTask())
 	if err != nil {
 		log.Fatalf("could not register cron job: %v", err)
 	}
@@ -37,7 +38,7 @@ func NewScheduler(redisAddr string) *Scheduler {
 	return &Scheduler{
 		rdb:       rdb,
 		scheduler: scheduler,
-		lockKey:   "scheduler:lock",
+		lockKey:   "scheduler:v1:lock",
 		lockTTL:   5 * time.Second,
 		ctx:       ctx,
 		cancel:    cancel,

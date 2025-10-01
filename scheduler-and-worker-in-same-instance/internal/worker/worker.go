@@ -15,7 +15,12 @@ type Worker struct {
 func NewWorker(redisAddr string) *Worker {
 	srv := asynq.NewServer(
 		asynq.RedisClientOpt{Addr: redisAddr},
-		asynq.Config{Concurrency: 10},
+		asynq.Config{
+			Concurrency: 10,
+			Queues: map[string]int{
+				"v1": 10,
+			},
+		},
 	)
 
 	return &Worker{server: srv}

@@ -10,5 +10,5 @@ const (
 
 // NewHelloWorldTask creates a new task payload
 func NewHelloWorldTask() *asynq.Task {
-	return asynq.NewTask(TypeHelloWorld, nil, asynq.MaxRetry(0))
+	return asynq.NewTask(TypeHelloWorld, nil, asynq.MaxRetry(0), asynq.Queue("v1"))
 }
