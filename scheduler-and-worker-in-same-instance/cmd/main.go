@@ -16,8 +16,7 @@ import (
 )
 
 func main() {
-	//redisAddr := "localhost:6379"
-	redisAddr := "redis:6379"
+	redisAddr := "localhost:6379"
 
 	// Start scheduler and worker
 	s := scheduler.NewScheduler(redisAddr)
